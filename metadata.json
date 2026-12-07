@@ -1,0 +1,6 @@
+{
+  "name": "Notify Pro",
+  "description": "Offline Marathi & English JARVIS-style voice reminder assistant with scheduled spoken alerts, notification banners, voice commands, and battery-saving OLED dark mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Notify Pro</string>
+    <string name="channel_reminder_name">Notify Pro Voice Alerts</string>
+    <string name="channel_reminder_desc">Scheduled offline spoken reminders and notification banners</string>
+    <string name="channel_speech_service_name">Notify Pro Speech Playback</string>
+    <string name="channel_speech_service_desc">Active JARVIS voice announcement status</string>
+    <string name="action_replay">पुन्हा ऐका / Replay</string>
+    <string name="action_snooze">स्नूझ 5 मि.</string>
+    <string name="action_done">पूर्ण / Done</string>
+    <string name="action_stop">थांबवा / Stop</string>
+</resources>
