@@ -10,6 +10,7 @@ import com.example.data.ReminderEntity
 import com.example.data.RepeatMode
 import com.example.data.ThemePreference
 import com.example.data.UserPreferences
+import com.example.data.VoiceGender
 import com.example.data.VoiceLanguageMode
 import com.example.data.VoiceStyleProfile
 import com.example.voice.AlertEventBus
@@ -164,26 +165,18 @@ class NotifyProViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun createExampleReminder(marathi: Boolean) {
-        val cal = Calendar.getInstance()
+        val scheduled = System.currentTimeMillis() + 15 * 60_000L
         if (marathi) {
-            cal.set(Calendar.HOUR_OF_DAY, 15)
-            cal.set(Calendar.MINUTE, 0)
-            cal.set(Calendar.SECOND, 0)
-            cal.set(Calendar.MILLISECOND, 0)
-            if (cal.timeInMillis <= System.currentTimeMillis() + 15 * 60_000L) {
-                cal.timeInMillis = System.currentTimeMillis() + 12 * 60_000L
-            }
             saveReminder(
-                title = "मुलींना शाळेतून आणणे",
-                spokenMessage = "सर, आज दुपारी तुम्हाला मुलींना शाळेतून आणायला जायचे आहे, 10 मिनिटे बाकी आहेत.",
-                scheduledTimeMillis = cal.timeInMillis,
+                title = "महत्त्वाची मीटिंग",
+                spokenMessage = "सर, नमस्कार आपले कोणते reminder सेट करायचे आहे का?",
+                scheduledTimeMillis = scheduled,
                 leadMinutes = 10,
-                repeatMode = RepeatMode.WEEKDAYS,
+                repeatMode = RepeatMode.ONCE,
                 languageMode = VoiceLanguageMode.MARATHI,
                 useJarvisPrefix = true
             )
         } else {
-            val scheduled = System.currentTimeMillis() + 15 * 60_000L
             saveReminder(
                 title = "Evening Medicine Briefing",
                 spokenMessage = "Sir, please remember to take your evening vitamins and drink a glass of water.",
@@ -261,6 +254,8 @@ class NotifyProViewModel(application: Application) : AndroidViewModel(applicatio
     fun speakCustomText(
         text: String,
         languageModeOverride: VoiceLanguageMode? = null,
+        voiceNameOverride: String? = null,
+        genderOverride: VoiceGender? = null,
         usePrefix: Boolean = true,
         leadMinutes: Int = 0
     ) {
@@ -268,9 +263,15 @@ class NotifyProViewModel(application: Application) : AndroidViewModel(applicatio
             text = text,
             prefs = uiState.value.preferences,
             languageModeOverride = languageModeOverride,
+            voiceNameOverride = voiceNameOverride,
+            genderOverride = genderOverride,
             usePrefix = usePrefix,
             leadMinutes = leadMinutes
         )
+    }
+
+    fun playJarvisToneTest() {
+        ttsEngine.playJarvisToneOnly()
     }
 
     fun stopSpeaking() {
@@ -285,11 +286,11 @@ class NotifyProViewModel(application: Application) : AndroidViewModel(applicatio
 
         if (active.isEmpty()) {
             val emptyMsg = if (isMr) {
-                "आज कोणताही सक्रिय रिमाइंडर सेट केलेला नाही. नवीन रिमाइंडर जोडण्यासाठी माईक बटण दाबा."
+                "सर, नमस्कार आपले कोणते reminder सेट करायचे आहे का?"
             } else {
-                "You have no active reminders scheduled right now. Tap the microphone button to create one."
+                "Sir, hello. Would you like to set any reminder right now?"
             }
-            speakCustomText(emptyMsg, usePrefix = true)
+            speakCustomText(emptyMsg, usePrefix = false)
             return
         }
 
@@ -431,9 +432,45 @@ class NotifyProViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setAppUiLanguage(lang: AppUiLanguage) = viewModelScope.launch { prefsRepo.setAppUiLanguage(lang) }
     fun setVoiceProfile(profile: VoiceStyleProfile) = viewModelScope.launch { prefsRepo.setVoiceProfile(profile) }
+    fun setVoiceGender(gender: VoiceGender) {
+        viewModelScope.launch { prefsRepo.setVoiceGender(gender) }
+        val sample = if (uiState.value.preferences.appUiLanguage == AppUiLanguage.MARATHI) {
+            "सर, नमस्कार आपले कोणते reminder सेट करायचे आहे का?"
+        } else {
+            "Sir, hello. Would you like to set any reminder right now?"
+        }
+        val tunedPitch = if (gender == VoiceGender.MALE) 0.76f else 1.04f
+        ttsEngine.speak(
+            text = sample,
+            prefs = uiState.value.preferences.copy(
+                voiceGender = gender,
+                selectedMarathiVoiceName = "",
+                selectedEnglishVoiceName = "",
+                pitch = tunedPitch
+            ),
+            genderOverride = gender,
+            usePrefix = false
+        )
+    }
     fun setVoiceLanguageMode(mode: VoiceLanguageMode) = viewModelScope.launch { prefsRepo.setVoiceLanguageMode(mode) }
-    fun setMarathiVoice(name: String) = viewModelScope.launch { prefsRepo.setMarathiVoice(name) }
-    fun setEnglishVoice(name: String) = viewModelScope.launch { prefsRepo.setEnglishVoice(name) }
+    fun selectAndAuditionMarathiVoice(name: String) {
+        viewModelScope.launch { prefsRepo.setMarathiVoice(name) }
+        speakCustomText(
+            text = "सर, नमस्कार आपले कोणते reminder सेट करायचे आहे का?",
+            languageModeOverride = VoiceLanguageMode.MARATHI,
+            voiceNameOverride = name,
+            usePrefix = false
+        )
+    }
+    fun selectAndAuditionEnglishVoice(name: String) {
+        viewModelScope.launch { prefsRepo.setEnglishVoice(name) }
+        speakCustomText(
+            text = "Sir, hello. Would you like to set any reminder right now?",
+            languageModeOverride = VoiceLanguageMode.ENGLISH,
+            voiceNameOverride = name,
+            usePrefix = false
+        )
+    }
     fun setPitch(pitch: Float) = viewModelScope.launch { prefsRepo.setPitch(pitch) }
     fun setSpeechRate(rate: Float) = viewModelScope.launch { prefsRepo.setSpeechRate(rate) }
     fun setJarvisChime(enabled: Boolean) = viewModelScope.launch { prefsRepo.setJarvisChimeEnabled(enabled) }

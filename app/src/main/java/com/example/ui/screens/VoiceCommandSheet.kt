@@ -329,7 +329,7 @@ fun VoiceCommandSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 val quickCommands = listOf(
-                    "आज दुपारी 3 वाजता मुलींना शाळेतून आणायचे आहे",
+                    "आज संध्याकाळी 6 वाजता मीटिंगची आठवण कर",
                     "5 मिनिटांनी पाणी पिण्याची आठवण कर",
                     "माझे रिमाइंडर वाच",
                     "Remind me in 10 minutes to call doctor",

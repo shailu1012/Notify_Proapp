@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,12 +19,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Man
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Woman
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +37,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -44,8 +50,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.data.VoiceGender
 import com.example.data.VoiceLanguageMode
 import com.example.data.VoiceStyleProfile
 import com.example.ui.NotifyProUiState
@@ -59,24 +67,25 @@ fun VoiceLabScreen(
     state: NotifyProUiState,
     strings: UiStrings,
     onSelectProfile: (VoiceStyleProfile) -> Unit,
+    onSelectVoiceGender: (VoiceGender) -> Unit,
     onSelectLanguageMode: (VoiceLanguageMode) -> Unit,
     onPitchChange: (Float) -> Unit,
     onRateChange: (Float) -> Unit,
     onChimeToggle: (Boolean) -> Unit,
+    onTestJarvisTone: () -> Unit,
     onPrefixesChange: (String, String) -> Unit,
-    onSelectMarathiVoice: (String) -> Unit,
-    onSelectEnglishVoice: (String) -> Unit,
+    onSelectAndSpeakMarathiVoice: (String) -> Unit,
+    onSelectAndSpeakEnglishVoice: (String) -> Unit,
     onRefreshVoices: () -> Unit,
     onSpeakText: (String) -> Unit,
     onStopSpeaking: () -> Unit,
     onTestBanner: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val prefs = state.preferences
     var readerText by rememberSaveable {
-        mutableStateOf(
-            "सर, आज दुपारी तुम्हाला मुलींना शाळेतून आणायला जायचे आहे, 10 मिनिटे बाकी आहेत."
-        )
+        mutableStateOf("सर, नमस्कार आपले कोणते reminder सेट करायचे आहे का?")
     }
     var mrPrefix by rememberSaveable(prefs.formalPrefixMarathi) {
         mutableStateOf(prefs.formalPrefixMarathi)
@@ -85,7 +94,9 @@ fun VoiceLabScreen(
         mutableStateOf(prefs.formalPrefixEnglish)
     }
 
-    val marathiVoices = state.availableVoices.filter { it.languageCode == "mr" || it.languageCode == "hi" }
+    val marathiAndDevanagariVoices = state.availableVoices.filter {
+        it.languageCode == "mr" || it.languageCode == "hi"
+    }
     val englishVoices = state.availableVoices.filter { it.languageCode == "en" }
 
     LazyColumn(
@@ -147,9 +158,9 @@ fun VoiceLabScreen(
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val samples = listOf(
-                            "मराठी शाळा" to "सर, आज दुपारी तुम्हाला मुलींना शाळेतून आणायला जायचे आहे, 10 मिनिटे बाकी आहेत.",
-                            "English Briefing" to "Sir, your afternoon client meeting starts in 10 minutes. Everything is ready.",
-                            "Mixed MR+EN" to "सर, आज संध्याकाळी 6 वाजता Doctor appointment आहे, 10 मिनिटे बाकी आहेत."
+                            "नमस्कार (Default)" to "सर, नमस्कार आपले कोणते reminder सेट करायचे आहे का?",
+                            "मीटिंग अलर्ट" to "सर, तुमची महत्त्वाची मीटिंग सुरू व्हायला 10 मिनिटे बाकी आहेत.",
+                            "English JARVIS" to "Sir, hello. Would you like to set any reminder right now?"
                         )
                         items(samples) { (label, text) ->
                             FilterChip(
@@ -204,7 +215,7 @@ fun VoiceLabScreen(
             }
         }
 
-        // 2. JARVIS Voice Profile Selector & Sliders
+        // 2. Male / Female Gender + JARVIS Voice Profile Selector & Pro Tone
         item(key = "voice_profiles") {
             Card(
                 shape = RoundedCornerShape(22.dp),
@@ -217,16 +228,54 @@ fun VoiceLabScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Prominent Male / Female Voice Selector
                     Text(
-                        text = strings.voiceProfileLabel,
+                        text = strings.voiceGenderLabel,
                         style = MaterialTheme.typography.titleMedium
                     )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        VoiceStyleProfile.entries.forEach { profile ->
+                        FilterChip(
+                            selected = prefs.voiceGender == VoiceGender.MALE,
+                            onClick = { onSelectVoiceGender(VoiceGender.MALE) },
+                            label = { Text(strings.maleVoiceOption) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Man,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("voice_gender_male")
+                        )
+                        FilterChip(
+                            selected = prefs.voiceGender == VoiceGender.FEMALE,
+                            onClick = { onSelectVoiceGender(VoiceGender.FEMALE) },
+                            label = { Text(strings.femaleVoiceOption) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Woman,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("voice_gender_female")
+                        )
+                    }
+
+                    Text(
+                        text = strings.voiceProfileLabel,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(VoiceStyleProfile.entries) { profile ->
                             val selected = prefs.voiceStyleProfile == profile
                             FilterChip(
                                 selected = selected,
@@ -313,7 +362,7 @@ fun VoiceLabScreen(
                         )
                     }
 
-                    // JARVIS Chime toggle
+                    // JARVIS Pro Chime toggle + Dedicated Test Tone button
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -332,6 +381,22 @@ fun VoiceLabScreen(
                             onCheckedChange = onChimeToggle,
                             modifier = Modifier.testTag("chime_switch")
                         )
+                    }
+
+                    FilledTonalButton(
+                        onClick = onTestJarvisTone,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("test_jarvis_tone_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(strings.testToneButton)
                     }
 
                     // Formal prefix editor
@@ -367,7 +432,7 @@ fun VoiceLabScreen(
             }
         }
 
-        // 3. Installed Offline Device Voices (Marathi + English)
+        // 3. Installed Offline Device Voices (All Marathi, Devanagari & English voices — Male sorted first!)
         item(key = "installed_voices") {
             Card(
                 shape = RoundedCornerShape(22.dp),
@@ -407,7 +472,27 @@ fun VoiceLabScreen(
                         }
                     }
 
-                    if (marathiVoices.isEmpty() && englishVoices.isEmpty()) {
+                    // Open Android TTS Voice Pack Manager so user can download offline Male voices if not preinstalled
+                    OutlinedButton(
+                        onClick = {
+                            val ttsSettingsIntent = Intent("com.android.settings.TTS_SETTINGS")
+                            runCatching { context.startActivity(ttsSettingsIntent) }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("download_tts_voices_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(strings.downloadMoreVoices)
+                    }
+
+                    if (marathiAndDevanagariVoices.isEmpty() && englishVoices.isEmpty()) {
                         Text(
                             text = strings.noVoicesFound,
                             style = MaterialTheme.typography.bodyMedium,
@@ -415,21 +500,18 @@ fun VoiceLabScreen(
                         )
                     }
 
-                    if (marathiVoices.isNotEmpty()) {
+                    if (marathiAndDevanagariVoices.isNotEmpty()) {
                         Text(
                             text = strings.marathiVoicesLabel,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        marathiVoices.take(6).forEach { voice ->
+                        marathiAndDevanagariVoices.forEach { voice ->
                             val selected = prefs.selectedMarathiVoiceName == voice.name
                             VoiceOptionRow(
                                 label = voice.displayName,
                                 selected = selected,
-                                onClick = {
-                                    onSelectMarathiVoice(voice.name)
-                                    onSpeakText("सर, मराठी आवाज निवडला गेला आहे.")
-                                }
+                                onClick = { onSelectAndSpeakMarathiVoice(voice.name) }
                             )
                         }
                     }
@@ -441,15 +523,12 @@ fun VoiceLabScreen(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        englishVoices.take(6).forEach { voice ->
+                        englishVoices.take(16).forEach { voice ->
                             val selected = prefs.selectedEnglishVoiceName == voice.name
                             VoiceOptionRow(
                                 label = voice.displayName,
                                 selected = selected,
-                                onClick = {
-                                    onSelectEnglishVoice(voice.name)
-                                    onSpeakText("Sir, English offline voice is now selected.")
-                                }
+                                onClick = { onSelectAndSpeakEnglishVoice(voice.name) }
                             )
                         }
                     }

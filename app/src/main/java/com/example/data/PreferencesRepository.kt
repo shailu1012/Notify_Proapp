@@ -21,6 +21,7 @@ data class UserPreferences(
     val themePreference: ThemePreference = ThemePreference.DARK,
     val appUiLanguage: AppUiLanguage = AppUiLanguage.MARATHI,
     val voiceStyleProfile: VoiceStyleProfile = VoiceStyleProfile.JARVIS,
+    val voiceGender: VoiceGender = VoiceGender.MALE,
     val voiceLanguageMode: VoiceLanguageMode = VoiceLanguageMode.AUTO,
     val selectedMarathiVoiceName: String = "",
     val selectedEnglishVoiceName: String = "",
@@ -42,6 +43,7 @@ class PreferencesRepository(private val context: Context) {
         val THEME = stringPreferencesKey("theme_preference")
         val UI_LANG = stringPreferencesKey("ui_language")
         val VOICE_PROFILE = stringPreferencesKey("voice_profile")
+        val VOICE_GENDER = stringPreferencesKey("voice_gender")
         val VOICE_LANG_MODE = stringPreferencesKey("voice_lang_mode")
         val MARATHI_VOICE = stringPreferencesKey("selected_marathi_voice")
         val ENGLISH_VOICE = stringPreferencesKey("selected_english_voice")
@@ -63,6 +65,9 @@ class PreferencesRepository(private val context: Context) {
             appUiLanguage = AppUiLanguage.fromCode(prefs[Keys.UI_LANG] ?: AppUiLanguage.MARATHI.code),
             voiceStyleProfile = VoiceStyleProfile.fromCode(
                 prefs[Keys.VOICE_PROFILE] ?: VoiceStyleProfile.JARVIS.code
+            ),
+            voiceGender = VoiceGender.fromCode(
+                prefs[Keys.VOICE_GENDER] ?: VoiceGender.MALE.code
             ),
             voiceLanguageMode = VoiceLanguageMode.fromCode(
                 prefs[Keys.VOICE_LANG_MODE] ?: VoiceLanguageMode.AUTO.code
@@ -97,6 +102,16 @@ class PreferencesRepository(private val context: Context) {
             it[Keys.VOICE_PROFILE] = profile.code
             it[Keys.PITCH] = profile.defaultPitch
             it[Keys.SPEECH_RATE] = profile.defaultRate
+        }
+    }
+
+    suspend fun setVoiceGender(gender: VoiceGender) {
+        context.notifyProDataStore.edit {
+            it[Keys.VOICE_GENDER] = gender.code
+            // Clear manual voice pins when toggling gender so auto-selector picks matching male/female voice
+            it[Keys.MARATHI_VOICE] = ""
+            it[Keys.ENGLISH_VOICE] = ""
+            it[Keys.PITCH] = if (gender == VoiceGender.MALE) 0.76f else 1.04f
         }
     }
 

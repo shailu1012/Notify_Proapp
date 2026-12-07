@@ -41,6 +41,16 @@ enum class VoiceStyleProfile(
     }
 }
 
+enum class VoiceGender(val code: String) {
+    MALE("MALE"),
+    FEMALE("FEMALE");
+
+    companion object {
+        fun fromCode(code: String): VoiceGender =
+            entries.firstOrNull { it.code == code } ?: MALE
+    }
+}
+
 enum class ThemePreference(val code: String) {
     DARK("DARK"),
     AMOLED("AMOLED"),
